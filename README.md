@@ -1,85 +1,70 @@
 ﻿# Healthcare AI Analyzer
 
-A production-ready AI system that reads medical PDF reports, extracts entities, and answers clinical questions using a RAG + LLM pipeline.
+> End-to-end AI pipeline for medical PDF analysis — OCR + NER + Graph RAG + MCP Intent Router
 
-## What it does
+[![Python](https://img.shields.io/badge/Python-3.13-blue)](https://python.org)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115-green)](https://fastapi.tiangolo.com)
+[![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 
-1. Upload a medical PDF (lab reports, discharge summaries, etc.)
-2. The system extracts text (OCR if scanned), finds medical entities, and indexes it
-3. Ask any question — the system retrieves relevant context and generates an answer
+---
+
+## What It Does
+
+Upload any medical PDF (lab reports, discharge summaries, prescriptions).
+Ask questions in natural language. Get accurate, grounded answers.
+
+The system intelligently routes each question to the right retrieval strategy:
+- **Summarise** questions → full document summary
+- **Relationship** questions → Graph RAG (2-hop entity traversal)
+- **Specific fact** questions → FAISS dense vector retrieval
+
+---
+
+## Architecture
+---
 
 ## Tech Stack
 
-| Layer | Tool |
-|-------|------|
+| Layer | Technology |
+|-------|-----------|
 | API Server | FastAPI + Uvicorn |
-| OCR / PDF | PyMuPDF + Pytesseract |
+| OCR | PyMuPDF + Pytesseract |
 | NER | spaCy en_core_web_sm |
-| Embeddings | sentence-transformers (MiniLM) |
-| Vector DB | FAISS |
-| LLM | google/flan-t5-base (HuggingFace) |
-| Containerization | Docker + Docker Compose |
+| Embeddings | sentence-transformers (MiniLM-L6-v2) |
+| Vector DB | FAISS (IndexFlatL2) |
+| Knowledge Graph | NetworkX DiGraph |
+| LLM | HuggingFace flan-t5-base (GPU-ready) |
+| Intent Router | MCP Server (keyword + LLM routing) |
+| Frontend | Streamlit |
+| Deployment | Docker + Docker Compose |
 
 ---
 
-## Project Structure
+## Quick Start
 
-healthcare-ai-analyzer/
-├── app/
-│   ├── main.py        # FastAPI routes
-│   ├── ocr.py         # PDF → text extraction
-│   ├── ner.py         # Medical entity extraction
-│   ├── embeddings.py  # FAISS vector store
-│   ├── rag.py         # Full pipeline orchestration
-│   ├── llm.py         # LLM inference
-│   └── models.py      # Pydantic request/response models
-├── data/
-│   ├── uploads/       # Uploaded PDFs (gitignored)
-│   └── vectorstore/   # FAISS index (gitignored)
-├── tests/
-│   └── test_api.py    # API test script
-├── Dockerfile
-├── docker-compose.yml
-├── .env
-├── .dockerignore
-├── .gitignore
-├── requirements.txt
-└── README.md
-
----
-
-## Run Locally (No Docker)
-
-```powershell
-# 1. Create and activate virtual environment
+### Local (Python)
+`ash
+git clone https://github.com/YOUR_USERNAME/healthcare-ai-analyzer.git
+cd healthcare-ai-analyzer
 python -m venv venv
-.\venv\Scripts\Activate
-
-# 2. Install dependencies
+source venv/bin/activate  # Windows: venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 python -m spacy download en_core_web_sm
+uvicorn app.main:app --host 0.0.0.0 --port 8080
+# Open http://localhost:8080/docs
+`
 
-# 3. Start the server
-uvicorn app.main:app --host 0.0.0.0 --port 8080 --reload
+### Streamlit UI
+`ash
+streamlit run streamlit_app.py
+# Open http://localhost:8501
+`
 
-# 4. Open in browser
-# http://localhost:8080/docs
-```
-
----
-
-## Run with Docker
-
-```powershell
-# 1. Build the image
-docker build -t healthcare-ai-analyzer .
-
-# 2. Start with docker-compose (recommended)
-docker-compose up --build
-
-# 3. Stop the container
-docker-compose down
-```
+### Docker
+`ash
+docker build -t healthcare-ai .
+docker run -d -p 8080:8000 -v C:\Users\HP\healthcare-ai-analyzer/data:/app/data healthcare-ai
+`
 
 ---
 
@@ -88,83 +73,51 @@ docker-compose down
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | GET | / | Health check |
-| GET | /docs | Swagger UI |
-| POST | /upload | Upload a PDF |
-| POST | /ask | Ask a question |
-| GET | /documents | List indexed docs |
-| DELETE | /reset | Clear vector store |
+| POST | /upload | Upload and process PDF |
+| POST | /ask | Ask a question (MCP routed) |
+| GET | /documents | List indexed documents |
+| GET | /graph | Knowledge graph stats |
+| DELETE | /reset | Clear all data |
 
-### Example: Upload PDF
+### Example
+`ash
+# Upload
+curl -X POST http://localhost:8080/upload -F "file=@report.pdf"
 
-```powershell
-curl -X POST http://localhost:8080/upload -F "file=@sample_report.pdf"
-```
-
-### Example: Ask Question
-
-```powershell
-curl -X POST http://localhost:8080/ask `
-  -H "Content-Type: application/json" `
-  -d "{\"question\": \"What is the patient diagnosis?\", \"top_k\": 3}"
-```
+# Ask (auto-routed by MCP)
+curl -X POST http://localhost:8080/ask \
+  -H "Content-Type: application/json" \
+  -d '{"question": "What is the patient diagnosis?", "top_k": 3}'
+`
 
 ---
 
-## Run Tests
-
-```powershell
-# Make sure server is running first
-uvicorn app.main:app --port 8080
-
-# In another terminal
-python tests/test_api.py
-```
-
----
-
-## GPU Optimization
-
-To use a larger GPU model, change in `app/llm.py`:
-
-```python
-# For GPU (16GB+ VRAM):
-llm_pipeline = pipeline(
-    "text2text-generation",
-    model="google/flan-t5-xl",       # larger model
-    device=0,                         # GPU
-    torch_dtype=torch.float16,        # half precision = 2x faster
-    max_new_tokens=512
-)
-```
+## Response Example
+`json
+{
+  "answer": "Type 2 Diabetes Mellitus",
+  "sources": ["Patient has Diagnosis: Type 2 Diabetes..."],
+  "tool_used": "direct_qa",
+  "graph_entities": ["creatinine", "metformin", "hba1c"],
+  "method": "direct_qa"
+}
+`
 
 ---
 
-## Deploy to Cloud (AWS EC2)
+## GPU Upgrade
 
-```bash
-# 1. SSH into your EC2 instance
-ssh -i your-key.pem ubuntu@your-ec2-ip
-
-# 2. Install Docker on the server
-sudo apt update && sudo apt install -y docker.io docker-compose
-
-# 3. Copy project files (from your machine)
-scp -r . ubuntu@your-ec2-ip:~/healthcare-ai-analyzer
-
-# 4. Build and run
-cd healthcare-ai-analyzer
-sudo docker-compose up --build -d
-```
-
-Access at: `http://your-ec2-ip:8080`
+Change 2 lines in pp/llm.py:
+`python
+model = "mistralai/Mistral-7B-Instruct-v0.2"
+device = 0  # GPU
+`
 
 ---
 
-## Resume Talking Points
+## Project Structure
+---
 
-- Built end-to-end RAG pipeline: OCR → NER → Embedding → FAISS → LLM
-- Containerized with multi-stage Docker build (40% smaller image)
-- REST API with FastAPI, async handlers, CORS, Pydantic validation
-- Supports scanned PDF fallback via pytesseract OCR
-- Vector similarity search with FAISS — persistent across restarts
-- GPU-aware inference with HuggingFace Transformers
+## License
+
+MIT License — see [LICENSE](LICENSE)

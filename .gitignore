@@ -1,20 +1,26 @@
-﻿# Python
-__pycache__/
-*.py[cod]
-*.egg-info/
-dist/
-build/
-
-# Virtual env
+﻿# Virtual environment
 venv/
 .venv/
 
-# Environment secrets
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Environment variables (contains secrets)
 .env
 
-# Data (do NOT commit patient data / vectors to git)
-data/uploads/
-data/vectorstore/
+# Data files — too large for GitHub
+data/uploads/*
+data/vectorstore/*
+!data/uploads/.gitkeep
+!data/vectorstore/.gitkeep
+
+# Model cache — too large
+.cache/
+*.bin
+*.safetensors
 
 # IDE
 .vscode/
@@ -24,5 +30,5 @@ data/vectorstore/
 .DS_Store
 Thumbs.db
 
-# Docker
+# Logs
 *.log
