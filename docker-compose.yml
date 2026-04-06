@@ -1,0 +1,30 @@
+﻿version: "3.9"
+
+services:
+  healthcare-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: healthcare-ai-analyzer
+    ports:
+      - "8080:8080"          # host:container
+    volumes:
+      # Persist uploads and vectorstore OUTSIDE the container
+      # So data survives container restarts
+      - ./data/uploads:/app/data/uploads
+      - ./data/vectorstore:/app/data/vectorstore
+    env_file:
+      - .env
+    restart: unless-stopped   # auto-restart if crash or reboot
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+# Named volumes are not needed here since we bind-mount ./data
+# but shown below for reference if you ever switch to managed volumes
+# volumes:
+#   uploads_data:
+#   vectorstore_data:
