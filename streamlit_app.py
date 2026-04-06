@@ -94,7 +94,8 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-API_BASE = "http://localhost:8080"
+import os
+API_BASE = os.getenv("API_BASE_URL", "http://localhost:8080")
 
 # ── Session state ─────────────────────────────────────────────────
 if "chat_history" not in st.session_state:
