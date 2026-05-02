@@ -1,123 +1,139 @@
-﻿# Healthcare AI Analyzer
+# Healthcare AI Analyzer
 
-> End-to-end AI pipeline for medical PDF analysis — OCR + NER + Graph RAG + MCP Intent Router
+A clean Streamlit application for analyzing healthcare PDFs with OCR, medical entity extraction, lightweight graph reasoning, evidence-based question answering, and HIPAA-aware privacy controls.
 
-[![Python](https://img.shields.io/badge/Python-3.13-blue)](https://python.org)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.115-green)](https://fastapi.tiangolo.com)
-[![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
+This version is intentionally simple: no React frontend, no MongoDB, no cloud services, and no API keys required for the demo. It is designed to be easy for recruiters, professors, and interviewers to run.
 
----
+## Highlights
 
-## What It Does
+- Upload a medical PDF or use the built-in sample clinical note.
+- Extract text from digital PDFs and scanned PDFs using PyMuPDF and Tesseract OCR.
+- Detect medical entities such as conditions, medications, lab tests, and lab values.
+- Build a small relationship graph from entities that appear together in clinical sentences.
+- Ask questions and retrieve the most relevant document evidence.
+- Enable HIPAA-aware privacy mode to mask common PHI patterns before analysis.
+- Preview an audit event with a hashed document reference instead of raw patient data.
 
-Upload any medical PDF (lab reports, discharge summaries, prescriptions).
-Ask questions in natural language. Get accurate, grounded answers.
+## Demo
 
-The system intelligently routes each question to the right retrieval strategy:
-- **Summarise** questions → full document summary
-- **Relationship** questions → Graph RAG (2-hop entity traversal)
-- **Specific fact** questions → FAISS dense vector retrieval
+### Public Link For Recruiters
 
----
+`localhost` links only work on your own computer. To give recruiters a clickable link, deploy this app on Streamlit Community Cloud:
 
-## Architecture
----
+1. Push this repository to GitHub.
+2. Go to [share.streamlit.io](https://share.streamlit.io/).
+3. Click **New app**.
+4. Select this repository.
+5. Set the main file path to:
+
+```text
+streamlit_app.py
+```
+
+6. Deploy the app.
+7. Copy the generated public URL and add it here:
+
+```text
+Live Demo: https://your-app-name.streamlit.app
+```
+
+You can also add that same link to your resume, LinkedIn, and GitHub profile.
+
+### Run Locally
+
+```bash
+git clone https://github.com/Mitalimehta02/healthcare-ai-analyzer.git
+cd healthcare-ai-analyzer
+
+python -m venv .venv
+.venv\Scripts\activate
+
+pip install -r requirements.txt
+streamlit run streamlit_app.py
+```
+
+Open the local Streamlit URL shown in the terminal, usually:
+
+```text
+http://localhost:8501
+```
+
+Optional, for stronger spaCy entity detection:
+
+```bash
+python -m spacy download en_core_web_sm
+```
+
+The app still works without that model by falling back to a lightweight blank spaCy pipeline plus custom medical rules.
+
+## Project Structure
+
+```text
+healthcare-ai-analyzer/
+├── app/
+│   └── services/
+│       ├── graph_service.py      # clinical relationship graph
+│       ├── ner_service.py        # medical entity and lab value extraction
+│       ├── ocr_service.py        # PDF text extraction and OCR fallback
+│       └── privacy.py            # PHI redaction and audit helpers
+├── tests/
+│   ├── test_pipeline.py
+│   └── test_privacy.py
+├── sample_report.pdf
+├── streamlit_app.py
+├── requirements.txt
+└── README.md
+```
+
+## HIPAA-Aware Design
+
+The app includes HIPAA-aware safeguards, but it is not a legal certification of HIPAA compliance.
+
+Implemented in this demo:
+
+- Common PHI redaction for emails, phone numbers, SSNs, MRNs, dates, and street addresses.
+- Session-local document processing in Streamlit.
+- No database persistence.
+- No cloud LLM calls.
+- Hashed document references for audit previews.
+- Clear warning when privacy mode is disabled.
+
+For real clinical deployment, HIPAA compliance would also require legal review, encrypted infrastructure, access controls, audit log retention, vendor Business Associate Agreements, security risk assessment, monitoring, and incident response processes.
 
 ## Tech Stack
 
-| Layer | Technology |
-|-------|-----------|
-| API Server | FastAPI + Uvicorn |
-| OCR | PyMuPDF + Pytesseract |
-| NER | spaCy en_core_web_sm |
-| Embeddings | sentence-transformers (MiniLM-L6-v2) |
-| Vector DB | FAISS (IndexFlatL2) |
-| Knowledge Graph | NetworkX DiGraph |
-| LLM | HuggingFace flan-t5-base (GPU-ready) |
-| Intent Router | MCP Server (keyword + LLM routing) |
-| Frontend | Streamlit |
-| Deployment | Docker + Docker Compose |
+| Area | Tool |
+| --- | --- |
+| UI | Streamlit |
+| PDF parsing | PyMuPDF |
+| OCR fallback | Tesseract + pytesseract |
+| NLP | spaCy + custom rules |
+| Graph reasoning | NetworkX |
+| Retrieval | LangChain text splitter + local keyword scoring |
+| Tests | pytest |
 
----
+## How The Pipeline Works
 
-## Quick Start
+1. The user uploads a PDF or loads the sample note.
+2. The app extracts text directly from the PDF. If a page has little text, OCR is used.
+3. Privacy mode optionally redacts common PHI before downstream analysis.
+4. The NLP layer extracts medical entities and lab values.
+5. The graph layer connects entities that co-occur in the same sentence.
+6. The question-answering tab retrieves relevant chunks and gives an evidence-grounded answer.
 
-### Local (Python)
-`ash
-git clone https://github.com/YOUR_USERNAME/healthcare-ai-analyzer.git
-cd healthcare-ai-analyzer
-python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-python -m spacy download en_core_web_sm
-uvicorn app.main:app --host 0.0.0.0 --port 8080
-# Open http://localhost:8080/docs
-`
+## Run Tests
 
-### Streamlit UI
-`ash
-streamlit run streamlit_app.py
-# Open http://localhost:8501
-`
+```bash
+pytest
+```
 
-### Docker
-`ash
-docker build -t healthcare-ai .
-docker run -d -p 8080:8000 -v C:\Users\HP\healthcare-ai-analyzer/data:/app/data healthcare-ai
-`
+## Resume Talking Points
 
----
-
-## API Endpoints
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | / | Health check |
-| POST | /upload | Upload and process PDF |
-| POST | /ask | Ask a question (MCP routed) |
-| GET | /documents | List indexed documents |
-| GET | /graph | Knowledge graph stats |
-| DELETE | /reset | Clear all data |
-
-### Example
-`ash
-# Upload
-curl -X POST http://localhost:8080/upload -F "file=@report.pdf"
-
-# Ask (auto-routed by MCP)
-curl -X POST http://localhost:8080/ask \
-  -H "Content-Type: application/json" \
-  -d '{"question": "What is the patient diagnosis?", "top_k": 3}'
-`
-
----
-
-## Response Example
-`json
-{
-  "answer": "Type 2 Diabetes Mellitus",
-  "sources": ["Patient has Diagnosis: Type 2 Diabetes..."],
-  "tool_used": "direct_qa",
-  "graph_entities": ["creatinine", "metformin", "hba1c"],
-  "method": "direct_qa"
-}
-`
-
----
-
-## GPU Upgrade
-
-Change 2 lines in pp/llm.py:
-`python
-model = "mistralai/Mistral-7B-Instruct-v0.2"
-device = 0  # GPU
-`
-
----
-
-## Project Structure
----
+- Built an end-to-end healthcare document AI analyzer with OCR, NLP, retrieval, and graph-based relationship extraction.
+- Added HIPAA-aware PHI masking and audit-safe document references.
+- Designed a Streamlit interface for fast demoability and clear model/pipeline inspection.
+- Wrote tests for graph retrieval and privacy utilities.
 
 ## License
 
-MIT License — see [LICENSE](LICENSE)
+MIT License. See [LICENSE](LICENSE).

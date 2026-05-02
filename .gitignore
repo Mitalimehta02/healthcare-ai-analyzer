@@ -1,34 +1,25 @@
-﻿# Virtual environment
-venv/
+# Python environments
 .venv/
+venv/
+env/
 
-# Python cache
+# Python caches
 __pycache__/
-*.pyc
-*.pyo
-*.pyd
+*.py[cod]
+*$py.class
+.pytest_cache/
+pytest-cache-files-*/
 
-# Environment variables (contains secrets)
+# Streamlit
+.streamlit/secrets.toml
+
+# Local files and secrets
 .env
+.env.*
+*.log
 
-# Data files — too large for GitHub
-data/uploads/*
-data/vectorstore/*
-!data/uploads/.gitkeep
-!data/vectorstore/.gitkeep
-
-# Model cache — too large
-.cache/
-*.bin
-*.safetensors
-
-# IDE
-.vscode/
-.idea/
-
-# OS
+# OS and editor files
 .DS_Store
 Thumbs.db
-
-# Logs
-*.log
+.vscode/
+.idea/
