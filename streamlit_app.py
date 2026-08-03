@@ -1,15 +1,17 @@
 from __future__ import annotations
 
+import re
 import tempfile
 from collections import Counter
 from pathlib import Path
 
 import streamlit as st
 
-from app.services.graph_service import build_graph_from_text
+from app.services.graph_service import build_graph_from_text, get_graph_context
 from app.services.ner_service import extract_medical_entities
 from app.services.ocr_service import extract_text_from_pdf
 from app.services.privacy import HIPAA_SAFEGUARDS, build_audit_event, compliance_score, redact_phi
+from app.services.table_service import extract_tables_from_bytes
 
 
 SAMPLE_TEXT = """
@@ -228,7 +230,7 @@ def read_uploaded_pdf(uploaded_file) -> tuple[str, dict]:
 
 
 def score_chunks(question: str, chunks: list[str], top_k: int) -> list[dict]:
-    query_terms = [term.lower() for term in question.split() if len(term) > 2]
+    query_terms = [re.sub(r"[^\w]", "", term.lower()) for term in question.split() if len(term) > 2]
     scored = []
     for index, chunk in enumerate(chunks):
         lowered = chunk.lower()
@@ -329,15 +331,24 @@ def main() -> None:
         st.session_state.extraction = {"pages": 1, "method": "sample"}
 
     if uploaded_file is not None:
-        with st.spinner("Extracting PDF text..."):
+        # Cache extraction results to avoid re-processing on every Streamlit rerun
+        file_id = f"{uploaded_file.name}_{uploaded_file.size}"
+        if st.session_state.get("_uploaded_file_id") != file_id:
+            with st.spinner("Extracting PDF text..."):
+                try:
+                    text, extraction = read_uploaded_pdf(uploaded_file)
+                except RuntimeError as error:
+                    st.error(str(error))
+                    st.stop()
+            st.session_state.raw_text = text or "No extractable text was found in this PDF."
+            st.session_state.filename = uploaded_file.name
+            st.session_state.extraction = extraction
+            # Extract tables from uploaded PDF bytes
             try:
-                text, extraction = read_uploaded_pdf(uploaded_file)
-            except RuntimeError as error:
-                st.error(str(error))
-                st.stop()
-        st.session_state.raw_text = text or "No extractable text was found in this PDF."
-        st.session_state.filename = uploaded_file.name
-        st.session_state.extraction = extraction
+                st.session_state.tables = extract_tables_from_bytes(uploaded_file.getvalue())
+            except Exception:
+                st.session_state.tables = []
+            st.session_state["_uploaded_file_id"] = file_id
 
     raw_text = st.session_state.raw_text
     filename = st.session_state.filename
@@ -375,7 +386,9 @@ def main() -> None:
     with metric_cols[3]:
         render_metric("Graph", f"{graph['nodes_added']} / {graph['edges_added']}", "Nodes / relationships")
 
-    tab_analyze, tab_ask, tab_privacy, tab_raw = st.tabs(["Analyze", "Ask", "HIPAA Readiness", "Document Text"])
+    tab_analyze, tab_ask, tab_tables, tab_privacy, tab_raw = st.tabs(
+        ["Analyze", "Ask", "Tables", "HIPAA Readiness", "Document Text"]
+    )
 
     with tab_analyze:
         left, right = st.columns([1.1, 0.9])
@@ -413,12 +426,36 @@ def main() -> None:
             label_visibility="collapsed",
         )
         evidence = score_chunks(question, chunks, top_k=top_k)
+
+        # Use graph context to enrich the answer
+        graph_docs = [{"graph": graph["graph"]}]
+        graph_ctx = get_graph_context(question, graph_docs)
+
         st.markdown("**Answer**")
         st.write(extractive_answer(question, evidence))
+
+        if graph_ctx["context"]:
+            st.markdown("**Graph-derived context**")
+            st.caption(
+                f"Found {len(graph_ctx['entities_found'])} related entities "
+                f"via {len(graph_ctx['sources'])} relationship(s)."
+            )
+            st.text(graph_ctx["context"])
+
         st.markdown("**Retrieved evidence**")
         for item in evidence:
             with st.expander(f"Chunk {item['rank']} - score {item['score']}", expanded=item["rank"] == 1):
                 st.write(item["text"])
+
+    with tab_tables:
+        st.subheader("Extracted tables")
+        tables = st.session_state.get("tables") or extraction.get("tables", [])
+        if tables:
+            st.dataframe(tables, use_container_width=True, hide_index=True)
+            st.markdown("**Structured JSON**")
+            st.json(tables)
+        else:
+            st.info("No tables were detected in this document. Upload a PDF containing lab result tables to see structured extraction.")
 
     with tab_privacy:
         st.subheader("HIPAA-aware safeguards")

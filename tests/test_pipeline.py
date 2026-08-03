@@ -1,4 +1,5 @@
 from app.services.graph_service import aggregate_graph_stats, get_graph_context
+from app.services.ner_service import extract_medical_entities
 
 
 def test_aggregate_graph_stats_counts_nodes_and_edges():
@@ -30,3 +31,12 @@ def test_get_graph_context_returns_relationship_lines():
     ]
     result = get_graph_context("How does diabetes relate to metformin?", documents)
     assert "diabetes co_occurs_with metformin" in result["context"]
+
+
+def test_extract_medical_entities_finds_common_terms():
+    text = "Patient has diabetes and hypertension. Currently taking metformin. HbA1c: 7.5%."
+    entities = extract_medical_entities(text)
+    labels = {e["text"].lower() for e in entities}
+    assert "diabetes" in labels
+    assert "metformin" in labels
+

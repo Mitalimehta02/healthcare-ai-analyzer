@@ -1,14 +1,19 @@
-from collections import defaultdict
+from __future__ import annotations
+
+import logging
+from collections import defaultdict, deque
 
 import networkx as nx
 
 from app.services.ner_service import extract_query_terms, get_nlp
 
+log = logging.getLogger(__name__)
+
 
 def build_graph_from_text(text: str, source: str) -> dict:
     nlp = get_nlp()
     document = nlp(text[:500000])
-    graph = nx.DiGraph()
+    graph = nx.Graph()
 
     for sentence in document.sents:
         entities = [entity for entity in sentence.ents if len(entity.text.strip()) > 2]
@@ -37,8 +42,8 @@ def build_graph_from_text(text: str, source: str) -> dict:
     return {"graph": graph_data, "nodes_added": graph.number_of_nodes(), "edges_added": graph.number_of_edges()}
 
 
-def restore_graph(documents: list[dict]) -> nx.DiGraph:
-    graph = nx.DiGraph()
+def restore_graph(documents: list[dict]) -> nx.Graph:
+    graph = nx.Graph()
     for document in documents:
         graph_payload = document.get("graph", {})
         for node in graph_payload.get("nodes", []):
@@ -74,10 +79,10 @@ def get_graph_context(question: str, documents: list[dict], max_hops: int = 2) -
 
     reachable = set(matched_nodes)
     for seed in matched_nodes:
-        frontier = [(seed, 0)]
-        seen = set()
+        frontier = deque([(seed, 0)])
+        seen: set[str] = set()
         while frontier:
-            current, depth = frontier.pop(0)
+            current, depth = frontier.popleft()
             if current in seen or depth > max_hops:
                 continue
             seen.add(current)

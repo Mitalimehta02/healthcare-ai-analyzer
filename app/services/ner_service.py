@@ -1,3 +1,6 @@
+from __future__ import annotations
+
+import logging
 import re
 from functools import lru_cache
 
@@ -5,20 +8,36 @@ import spacy
 from spacy.language import Language
 from spacy.pipeline import EntityRuler
 
+log = logging.getLogger(__name__)
+
 
 MEDICAL_PATTERNS = [
     {"label": "MEDICATION", "pattern": "metformin"},
     {"label": "MEDICATION", "pattern": "insulin"},
     {"label": "MEDICATION", "pattern": "atorvastatin"},
+    {"label": "MEDICATION", "pattern": "lisinopril"},
+    {"label": "MEDICATION", "pattern": "aspirin"},
+    {"label": "MEDICATION", "pattern": "amlodipine"},
+    {"label": "MEDICATION", "pattern": "omeprazole"},
     {"label": "LAB_TEST", "pattern": "hba1c"},
     {"label": "LAB_TEST", "pattern": "creatinine"},
     {"label": "LAB_TEST", "pattern": "glucose"},
+    {"label": "LAB_TEST", "pattern": "hemoglobin"},
+    {"label": "LAB_TEST", "pattern": "cholesterol"},
     {"label": "CONDITION", "pattern": "diabetes"},
     {"label": "CONDITION", "pattern": "hypertension"},
+    {"label": "CONDITION", "pattern": "asthma"},
+    {"label": "CONDITION", "pattern": "pneumonia"},
+    {"label": "CONDITION", "pattern": "hyperlipidemia"},
 ]
 
 LAB_VALUE_PATTERNS = [
-    re.compile(r"\b(HbA1c|creatinine|glucose|hemoglobin)\s*[:=-]?\s*([0-9./]+%?|mg/dL|g/dL|mmol/L)?", re.IGNORECASE),
+    re.compile(
+        r"\b(HbA1c|creatinine|glucose|hemoglobin|cholesterol)"
+        r"\s*[:=-]?\s*"
+        r"([0-9]+(?:\.[0-9]+)?\s*(?:%|mg/dL|g/dL|mmol/L|mg/dl|g/dl)?)",
+        re.IGNORECASE,
+    ),
     re.compile(r"\b(BP|blood pressure)\s*[:=-]?\s*([0-9]{2,3}/[0-9]{2,3})", re.IGNORECASE),
 ]
 
@@ -28,6 +47,7 @@ def get_nlp() -> Language:
     try:
         nlp = spacy.load("en_core_web_sm")
     except OSError:
+        log.info("en_core_web_sm not found, falling back to blank spaCy pipeline")
         nlp = spacy.blank("en")
         nlp.add_pipe("sentencizer")
 

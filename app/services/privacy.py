@@ -35,8 +35,8 @@ HIPAA_SAFEGUARDS = [
     {
         "category": "Technical",
         "control": "Access control",
-        "implementation": "The production FastAPI app includes JWT authentication and user-scoped document retrieval.",
-        "status": "Implemented in backend",
+        "implementation": "The demo runs locally with no external data transmission. A production deployment would add JWT authentication and user-scoped document retrieval.",
+        "status": "Noted for production",
     },
     {
         "category": "Technical",

@@ -1,0 +1,194 @@
+[
+  {
+    "id": "note_001",
+    "text": "Patient is a 54-year-old male presenting for routine follow-up of type 2 diabetes. Recent lab results indicate HbA1c: 8.4% and fasting glucose: 145 mg/dL. Current regimen includes metformin 1000mg twice daily and basal insulin 20 units at bedtime. Patient reports compliance with diet and medication.",
+    "expected_entities": [
+      {
+        "text": "diabetes",
+        "label": "CONDITION"
+      },
+      {
+        "text": "hba1c",
+        "label": "LAB_TEST"
+      },
+      {
+        "text": "glucose",
+        "label": "LAB_TEST"
+      },
+      {
+        "text": "HbA1c 8.4%",
+        "label": "LAB_VALUE"
+      },
+      {
+        "text": "glucose 145 mg/dL",
+        "label": "LAB_VALUE"
+      },
+      {
+        "text": "metformin",
+        "label": "MEDICATION"
+      },
+      {
+        "text": "insulin",
+        "label": "MEDICATION"
+      }
+    ]
+  },
+  {
+    "id": "note_002",
+    "text": "68-year-old female evaluated for essential hypertension and hyperlipidemia. Vital signs recorded BP: 130/85 mmHg and pulse 72 bpm. Current medications are atorvastatin 40mg daily and lisinopril 10mg daily. Lipid panel and baseline troponin ordered.",
+    "expected_entities": [
+      {
+        "text": "hypertension",
+        "label": "CONDITION"
+      },
+      {
+        "text": "hyperlipidemia",
+        "label": "CONDITION"
+      },
+      {
+        "text": "BP 130/85",
+        "label": "LAB_VALUE"
+      },
+      {
+        "text": "atorvastatin",
+        "label": "MEDICATION"
+      },
+      {
+        "text": "lisinopril",
+        "label": "MEDICATION"
+      },
+      {
+        "text": "troponin",
+        "label": "LAB_TEST"
+      }
+    ]
+  },
+  {
+    "id": "note_003",
+    "text": "42-year-old patient with history of bronchial asthma presenting with acute shortness of breath and wheezing. Oxygen saturation is 94% on room air. Prescribed albuterol inhalation aerosol as needed for bronchospasm and a short course of oral prednisone.",
+    "expected_entities": [
+      {
+        "text": "asthma",
+        "label": "CONDITION"
+      },
+      {
+        "text": "albuterol",
+        "label": "MEDICATION"
+      },
+      {
+        "text": "prednisone",
+        "label": "MEDICATION"
+      }
+    ]
+  },
+  {
+    "id": "note_004",
+    "text": "71-year-old male with chronic kidney disease stage 3. Laboratory evaluation shows serum creatinine: 2.3 mg/dL and serum potassium: 4.8 mmol/L. eGFR calculated at 28 mL/min. Adjusted furosemide dosage and scheduled follow-up in two weeks.",
+    "expected_entities": [
+      {
+        "text": "chronic kidney disease",
+        "label": "CONDITION"
+      },
+      {
+        "text": "creatinine",
+        "label": "LAB_TEST"
+      },
+      {
+        "text": "potassium",
+        "label": "LAB_TEST"
+      },
+      {
+        "text": "eGFR",
+        "label": "LAB_TEST"
+      },
+      {
+        "text": "creatinine 2.3 mg/dL",
+        "label": "LAB_VALUE"
+      },
+      {
+        "text": "potassium 4.8 mmol/L",
+        "label": "LAB_VALUE"
+      },
+      {
+        "text": "furosemide",
+        "label": "MEDICATION"
+      }
+    ]
+  },
+  {
+    "id": "note_005",
+    "text": "50-year-old female attending annual general checkup. Patient feels well overall. Routine blood work reveals baseline hemoglobin: 13.5 g/dL, fasting glucose: 95 mg/dL, and serum creatinine: 0.9 mg/dL. Recommended continued healthy lifestyle.",
+    "expected_entities": [
+      {
+        "text": "hemoglobin",
+        "label": "LAB_TEST"
+      },
+      {
+        "text": "glucose",
+        "label": "LAB_TEST"
+      },
+      {
+        "text": "creatinine",
+        "label": "LAB_TEST"
+      },
+      {
+        "text": "hemoglobin 13.5 g/dL",
+        "label": "LAB_VALUE"
+      },
+      {
+        "text": "glucose 95 mg/dL",
+        "label": "LAB_VALUE"
+      },
+      {
+        "text": "creatinine 0.9 mg/dL",
+        "label": "LAB_VALUE"
+      }
+    ]
+  },
+  {
+    "id": "note_006",
+    "text": "62-year-old male with co-existing type 2 diabetes and essential hypertension. Laboratory testing demonstrates HbA1c: 7.1% and serum creatinine: 1.1 mg/dL. Office BP: 128/80. Currently maintained on metformin 500mg, empagliflozin 10mg, and losartan 50mg daily.",
+    "expected_entities": [
+      {
+        "text": "diabetes",
+        "label": "CONDITION"
+      },
+      {
+        "text": "hypertension",
+        "label": "CONDITION"
+      },
+      {
+        "text": "hba1c",
+        "label": "LAB_TEST"
+      },
+      {
+        "text": "creatinine",
+        "label": "LAB_TEST"
+      },
+      {
+        "text": "HbA1c 7.1%",
+        "label": "LAB_VALUE"
+      },
+      {
+        "text": "creatinine 1.1 mg/dL",
+        "label": "LAB_VALUE"
+      },
+      {
+        "text": "BP 128/80",
+        "label": "LAB_VALUE"
+      },
+      {
+        "text": "metformin",
+        "label": "MEDICATION"
+      },
+      {
+        "text": "empagliflozin",
+        "label": "MEDICATION"
+      },
+      {
+        "text": "losartan",
+        "label": "MEDICATION"
+      }
+    ]
+  }
+]
